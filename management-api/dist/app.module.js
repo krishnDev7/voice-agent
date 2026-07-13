@@ -12,6 +12,7 @@ const config_1 = require("@nestjs/config");
 const core_1 = require("@nestjs/core");
 const prisma_service_1 = require("./prisma/prisma.service");
 const api_key_guard_1 = require("./common/guards/api-key.guard");
+const tenants_module_1 = require("./modules/tenants/tenants.module");
 let AppModule = class AppModule {
 };
 exports.AppModule = AppModule;
@@ -19,6 +20,7 @@ exports.AppModule = AppModule = __decorate([
     (0, common_1.Module)({
         imports: [
             config_1.ConfigModule.forRoot({ isGlobal: true, envFilePath: '.env' }),
+            tenants_module_1.TenantsModule,
         ],
         providers: [
             prisma_service_1.PrismaService,
