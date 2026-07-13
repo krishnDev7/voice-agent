@@ -18,6 +18,7 @@ enum LLMProvider {
   AZURE_OPENAI
   GROQ
   MISTRAL
+  LOCAL_LLM
 }
 
 enum STTProvider {
