@@ -1,0 +1,60 @@
+version: '3.9'
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: voice_agent
+    ports:
+      - '5432:5432'
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres']
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  management-api:
+    build:
+      context: ./management-api
+      dockerfile: Dockerfile
+    ports:
+      - '3100:3100'
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/voice_agent
+      SUPER_ADMIN_API_KEY: ${SUPER_ADMIN_API_KEY}
+      PORT: 3100
+      LIVEKIT_URL: ${LIVEKIT_URL}
+      LIVEKIT_API_KEY: ${LIVEKIT_API_KEY}
+      LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET}
+      AI_AGENT_NAME: ${AI_AGENT_NAME:-voice-agent-worker}
+      PLIVO_AUTH_ID: ${PLIVO_AUTH_ID}
+      PLIVO_AUTH_TOKEN: ${PLIVO_AUTH_TOKEN}
+      FLOWISE_URL: ${FLOWISE_URL}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: >
+      sh -c "npx prisma migrate deploy --schema=src/prisma/schema.prisma && node dist/main.js"
+
+  agent-runner:
+    build:
+      context: ./agent-runner
+      dockerfile: Dockerfile
+    environment:
+      LIVEKIT_URL: ${LIVEKIT_URL}
+      LIVEKIT_API_KEY: ${LIVEKIT_API_KEY}
+      LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET}
+      MANAGEMENT_API_URL: http://management-api:3100
+      SUPER_ADMIN_API_KEY: ${SUPER_ADMIN_API_KEY}
+      GOOGLE_API_KEY: ${GOOGLE_API_KEY}
+      SARVAM_API_KEY: ${SARVAM_API_KEY}
+      FLOWISE_URL: ${FLOWISE_URL}
+    depends_on:
+      - management-api
+
+volumes:
+  pg_data:
