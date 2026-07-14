@@ -1,8 +1,17 @@
 import logging
 from functools import lru_cache
 from typing import Optional
+import importlib
 import config.settings as settings
 from services.agent_config import AgentConfig
+
+# Preload LiveKit plugins on the main thread to avoid thread check errors during lazy loading
+_PLUGINS = ["google", "openai", "sarvam", "deepgram", "azure", "elevenlabs", "silero", "noise_cancellation"]
+for _p in _PLUGINS:
+    try:
+        importlib.import_module(f"livekit.plugins.{_p}")
+    except ImportError:
+        pass
 
 logger = logging.getLogger(__name__)
 
