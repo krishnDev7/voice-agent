@@ -20,8 +20,10 @@ class AdapterFactory:
     """Maps AgentConfig adapter enums to LiveKit plugin instances."""
 
     @staticmethod
-    @lru_cache(maxsize=8)
-    def _get_llm_cached(provider: str, model: str):
+    def get_llm(config: AgentConfig):
+        provider = config.llm_provider
+        model = config.llm_model
+
         if provider == "GOOGLE_GEMINI":
             from livekit.plugins import google
             return google.LLM(model=model, api_key=settings.GOOGLE_API_KEY)
@@ -68,12 +70,10 @@ class AdapterFactory:
             return google.LLM(model="gemini-2.5-flash", api_key=settings.GOOGLE_API_KEY)
 
     @staticmethod
-    def get_llm(config: AgentConfig):
-        return AdapterFactory._get_llm_cached(config.llm_provider, config.llm_model)
+    def get_stt(config: AgentConfig, language: str):
+        provider = config.stt_provider
+        model = config.stt_model
 
-    @staticmethod
-    @lru_cache(maxsize=16)
-    def _get_stt_cached(provider: str, language: str, model: Optional[str]):
         if provider == "SARVAM":
             from livekit.plugins import sarvam
             return sarvam.STT(
@@ -104,12 +104,9 @@ class AdapterFactory:
             return sarvam.STT(api_key=settings.SARVAM_API_KEY, language=language, model="saarika:v2.5")
 
     @staticmethod
-    def get_stt(config: AgentConfig, language: str):
-        return AdapterFactory._get_stt_cached(config.stt_provider, language, config.stt_model)
+    def get_tts(config: AgentConfig, language: str, voice: str):
+        provider = config.tts_provider
 
-    @staticmethod
-    @lru_cache(maxsize=32)
-    def _get_tts_cached(provider: str, language: str, voice: str):
         if provider == "SARVAM":
             from livekit.plugins import sarvam
             return sarvam.TTS(
@@ -140,10 +137,6 @@ class AdapterFactory:
                 speaker=voice,
                 target_language_code=language,
             )
-
-    @staticmethod
-    def get_tts(config: AgentConfig, language: str, voice: str):
-        return AdapterFactory._get_tts_cached(config.tts_provider, language, voice)
 
     @staticmethod
     @lru_cache(maxsize=1)
